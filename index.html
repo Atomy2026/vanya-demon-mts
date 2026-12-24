@@ -22,6 +22,7 @@ h1 span{color:#ff5428}.subtitle{font-size:12px;line-height:1.55;color:#e8b6a8;ma
 button{border:0;border-radius:10px;padding:14px 22px;background:linear-gradient(100deg,#e30611,#ff5b16);color:white;font-size:15px;font-weight:900;letter-spacing:1px;cursor:pointer;box-shadow:0 7px 22px #e3061155;width:100%}
 .hint{font-size:10px;color:#bd8e83;margin-top:16px;line-height:1.5}
 .hidden{display:none!important}
+#soundToggle{position:absolute;top:104px;right:16px;width:auto;padding:8px 11px;font-size:11px;letter-spacing:.4px;background:#260b0bd9;border:1px solid #ff987055;box-shadow:none;pointer-events:auto;z-index:5}
 .touch{position:absolute;bottom:24px;left:18px;right:18px;display:flex;justify-content:space-between;pointer-events:none}
 .touch button{pointer-events:auto;width:65px;height:58px;padding:0;border:1px solid #ff987055;background:#210b0bcc;font-size:25px;opacity:.72}
 @media(min-width:700px){#shell{border-left:1px solid #6c1a14;border-right:1px solid #6c1a14}}
@@ -31,6 +32,7 @@ button{border:0;border-radius:10px;padding:14px 22px;background:linear-gradient(
 <div id="shell">
 <canvas id="game" aria-label="Игра Ваня Демон"></canvas>
 <div class="hud"><div class="brand">ВАНЯ ДЕМОН<small>HELL JUMP EDITION</small></div><div class="score">ВЫСОТА<b id="score">0</b><span>РЕКОРД: <span id="best">0</span></span></div></div>
+<button id="soundToggle" type="button" aria-label="Выключить звук">🔊 ЗВУК</button>
 <div class="mts">МТС</div>
 <div class="overlay" id="start">
  <div class="panel"><h1>SKY<br><span>HELL</span></h1><p class="subtitle">Ваня снова в аду. Прыгай выше, обходи ловушки и не дай лаве добраться до тебя.</p><button id="startBtn">НАЧАТЬ ЗАБЕГ</button><div class="hint">← → или A / D — движение<br>На телефоне — кнопки по бокам экрана</div></div>
@@ -48,14 +50,23 @@ const startLayer=document.getElementById('start'),overLayer=document.getElementB
 let W=480,H=820,scale=1,raf=0,playing=false,score=0,best=Number(localStorage.getItem('vanyaHellBest')||0);
 bestEl.textContent=best;
 let player,platforms,hazards,particles,camera=0,keys={left:false,right:false},last=0,spawnTop=0;
+let audioCtx=null,soundOn=true;
+const soundButton=document.getElementById('soundToggle');
+function initAudio(){if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC()}if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}
+function tone(freq,type,start,duration,peak=0.12,endFreq=freq){if(!audioCtx||!soundOn)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(Math.max(30,freq),start);o.frequency.exponentialRampToValueAtTime(Math.max(30,endFreq),start+duration);g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(peak,start+.012);g.gain.exponentialRampToValueAtTime(.0001,start+duration);o.connect(g);g.connect(audioCtx.destination);o.start(start);o.stop(start+duration+.02)}
+function noiseBurst(start,duration,peak,filterFreq){if(!audioCtx||!soundOn)return;const n=Math.floor(audioCtx.sampleRate*duration),buf=audioCtx.createBuffer(1,n,audioCtx.sampleRate),data=buf.getChannelData(0);for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*(1-i/n);const src=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),g=audioCtx.createGain();src.buffer=buf;filter.type='lowpass';filter.frequency.value=filterFreq;g.gain.setValueAtTime(peak,start);g.gain.exponentialRampToValueAtTime(.0001,start+duration);src.connect(filter);filter.connect(g);g.connect(audioCtx.destination);src.start(start);src.stop(start+duration)}
+function playJump(){if(!soundOn||!audioCtx)return;const t=audioCtx.currentTime;noiseBurst(t,.16,.22,650);tone(115,'sawtooth',t,.2,.16,62);tone(75,'sine',t+.035,.18,.12,48)}
+function playSpring(){if(!soundOn||!audioCtx)return;const t=audioCtx.currentTime;tone(240,'triangle',t,.34,.2,780);tone(115,'sine',t+.03,.28,.14,210);tone(520,'sine',t+.12,.2,.07,920)}
+function playDeath(){if(!soundOn||!audioCtx)return;const t=audioCtx.currentTime;tone(155,'sawtooth',t,.95,.18,58);tone(310,'triangle',t,.9,.09,115);tone(78,'sine',t+.08,.85,.16,42);for(let i=0;i<5;i++)tone(420-i*35,'sawtooth',t+i*.13,.32,.035,220-i*20)}
+soundButton.addEventListener('click',()=>{soundOn=!soundOn;soundButton.textContent=soundOn?'🔊 ЗВУК':'🔇 БЕЗ ЗВУКА';soundButton.setAttribute('aria-label',soundOn?'Выключить звук':'Включить звук');if(soundOn)initAudio()});
 const rand=(a,b)=>a+Math.random()*(b-a);
 function resize(){const r=shell.getBoundingClientRect();W=480;H=820;scale=Math.min(r.width/W,r.height/H);canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
 addEventListener('resize',resize);resize();
 function platform(y,x=rand(18,W-105),type='normal'){return{x,y,w:rand(66,92),h:13,type,used:false}}
 function reset(){score=0;camera=0;platforms=[];hazards=[];particles=[];player={x:W/2-16,y:H-145,vx:0,vy:-2.2,w:32,h:42,face:1};platforms.push({x:W/2-55,y:H-80,w:110,h:14,type:'normal'});let y=H-150;while(y>-H*1.6){platforms.push(platform(y));y-=rand(65,105)}spawnTop=y;for(let i=0;i<4;i++)hazards.push({x:rand(35,W-35),y:-i*240-150,r:rand(10,15),vx:rand(1,2)*(Math.random()<.5?-1:1),type:'fire'});scoreEl.textContent='0'}
-function start(){cancelAnimationFrame(raf);reset();playing=true;startLayer.classList.add('hidden');overLayer.classList.add('hidden');last=performance.now();raf=requestAnimationFrame(loop)}
-function end(){playing=false;let n=Math.floor(score);if(n>best){best=n;localStorage.setItem('vanyaHellBest',best);bestEl.textContent=best}document.getElementById('result').textContent='Ты поднялся на '+n+' метров. Рекорд: '+best;overLayer.classList.remove('hidden')}
-function jump(power=12){player.vy=-power}
+function start(){initAudio();cancelAnimationFrame(raf);reset();playing=true;startLayer.classList.add('hidden');overLayer.classList.add('hidden');last=performance.now();raf=requestAnimationFrame(loop)}
+function end(){if(!playing)return;playDeath();playing=false;let n=Math.floor(score);if(n>best){best=n;localStorage.setItem('vanyaHellBest',best);bestEl.textContent=best}document.getElementById('result').textContent='Ты поднялся на '+n+' метров. Рекорд: '+best;overLayer.classList.remove('hidden')}
+function jump(power=12,kind='normal'){player.vy=-power;if(kind==='spring')playSpring();else playJump()}
 function spawn(){while(spawnTop>camera-H*1.4){let x=rand(12,W-105),roll=Math.random(),type=roll<.12?'spring':roll<.28?'break':roll<.39?'lava':'normal';platforms.push(platform(spawnTop,x,type));if(Math.random()<.17)hazards.push({x:rand(30,W-30),y:spawnTop-rand(80,180),r:rand(10,15),vx:rand(1.1,2.1)*(Math.random()<.5?-1:1),type:'fire'});spawnTop-=rand(67,112)}}
 function loop(t){if(!playing)return;let dt=Math.min((t-last)/16.67,2);last=t;update(dt);draw();raf=requestAnimationFrame(loop)}
 function update(dt){
@@ -78,7 +89,7 @@ function update(dt){
      if(p.x+p.w>a.x&&p.x<a.x+a.w&&p.y+p.h>=a.y&&previousBottom<=a.y+5){
        if(a.type==='lava'){end();return}
        if(a.type==='break'){a.used=true;burst(a.x+a.w/2,a.y,'#ffb04a')}
-       else jump(a.type==='spring'?17:11.5);
+       else if(a.type==='spring')jump(17,'spring');else jump(11.5);
        break;
      }
    }
