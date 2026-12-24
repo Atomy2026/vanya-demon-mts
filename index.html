@@ -89,7 +89,9 @@ function scheduleMusic(){
   const note=sax[i];if(note)musicInstrument(note,t,.31,.033,'sax');
   if(pos===6||pos===14)musicInstrument(chords[bar][2]*2,t,.28,.028,'trumpet');
   if(pos===4||pos===12)musicInstrument(chords[bar][1]*2,t,.22,.022,'trumpet');
-  if(pos===0||pos===8){musicNoise(t,.12,.018,'lowpass',220);musicNote(48,t,.18,.025,'sine')}\n  if(pos===0||pos===4||pos===8||pos===12){musicNote(43,t,.32,.115,'sine');musicNote(86,t,.075,.035,'triangle')}\n  if(pos===4||pos===12){musicNoise(t,.105,.045,'bandpass',1150)}
+  if(pos===0||pos===8){musicNoise(t,.12,.018,'lowpass',220);musicNote(48,t,.18,.025,'sine')}
+  if(pos===0||pos===4||pos===8||pos===12){musicNote(43,t,.32,.115,'sine');musicNote(86,t,.075,.035,'triangle')}
+  if(pos===4||pos===12){musicNoise(t,.105,.045,'bandpass',1150)}
   if(pos===4||pos===12){musicNoise(t,.16,.022,'bandpass',1700);musicNoise(t+.015,.10,.012,'highpass',7200)}
   if(pos===2||pos===6||pos===10||pos===14)musicNoise(t,.035,.008,'highpass',9000);
   nextMusicTime+=step;musicStep++;
@@ -110,7 +112,7 @@ addEventListener('resize',resize);resize();
 function platform(y,x=rand(18,W-90),type='normal'){return{x,y,w:rand(54,70),h:13,type,used:false}}
  function zigzagX(lastX){return lastX<W/2?rand(W*.62,W-78):rand(18,W*.38-48)}
 function reset(){score=0;camera=0;platforms=[];hazards=[];particles=[];pickups=[];bootTimer=0;wingTimer=0;player={x:W/2-16,y:H-145,vx:0,vy:-2.2,w:32,h:42,face:1};let baseX=W/2-55;platforms.push({x:baseX,y:H-80,w:110,h:14,type:'normal'});let y=H-150,lastX=baseX,lastType='normal';while(y>-H*1.6){let x=zigzagX(lastX);let a=platform(y,x,'normal');platforms.push(a);lastX=x;y-=rand(82,98)}spawnTop=y;lastPlatformX=lastX;lastPlatformType='normal';scoreEl.textContent='0'}
-function start(){initAudio();cancelAnimationFrame(raf);reset();playing=true;startLayer.classList.add('hidden');overLayer.classList.add('hidden');startMusic();last=performance.now();raf=requestAnimationFrame(loop)}
+function start(){try{initAudio()}catch(e){console.warn('Audio unavailable; starting without sound',e)}cancelAnimationFrame(raf);reset();playing=true;startLayer.classList.add('hidden');overLayer.classList.add('hidden');try{startMusic()}catch(e){console.warn('Music unavailable',e)}last=performance.now();raf=requestAnimationFrame(loop)}
 function end(){if(!playing)return;stopMusic();playDeath();playing=false;let n=Math.floor(score);if(n>best){best=n;localStorage.setItem('vanyaHellBest',best);bestEl.textContent=best}document.getElementById('result').textContent='Ты поднялся на '+n+' метров. Рекорд: '+best;overLayer.classList.remove('hidden')}
 function jump(power=12,kind='normal'){player.vy=-power;if(kind==='spring')playSpring();else playJump()}
 let lastPlatformX=W/2-55,lastPlatformType='normal';
