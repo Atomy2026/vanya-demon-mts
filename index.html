@@ -65,11 +65,14 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 function resize(){const r=shell.getBoundingClientRect();W=480;H=820;scale=Math.min(r.width/W,r.height/H);canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
 addEventListener('resize',resize);resize();
 function platform(y,x=rand(18,W-105),type='normal'){return{x,y,w:rand(66,92),h:13,type,used:false}}
-function reset(){score=0;camera=0;platforms=[];hazards=[];particles=[];player={x:W/2-16,y:H-145,vx:0,vy:-2.2,w:32,h:42,face:1};platforms.push({x:W/2-55,y:H-80,w:110,h:14,type:'normal'});let y=H-150;while(y>-H*1.6){platforms.push(platform(y));y-=rand(65,105)}spawnTop=y;for(let i=0;i<4;i++)hazards.push({x:rand(35,W-35),y:-i*240-150,r:rand(10,15),vx:rand(1,2)*(Math.random()<.5?-1:1),type:'fire'});scoreEl.textContent='0'}
+function reset(){score=0;camera=0;platforms=[];hazards=[];particles=[];player={x:W/2-16,y:H-145,vx:0,vy:-2.2,w:32,h:42,face:1};let baseX=W/2-55;platforms.push({x:baseX,y:H-80,w:110,h:14,type:'normal'});let y=H-150,lastX=baseX,lastType='normal';while(y>-H*1.6){let x=Math.max(12,Math.min(W-105,lastX+rand(-105,105)));let a=platform(y,x,'normal');platforms.push(a);lastX=x;y-=rand(72,94)}spawnTop=y;lastPlatformX=lastX;lastPlatformType='normal';scoreEl.textContent='0'}
 function start(){initAudio();cancelAnimationFrame(raf);reset();playing=true;startLayer.classList.add('hidden');overLayer.classList.add('hidden');last=performance.now();raf=requestAnimationFrame(loop)}
 function end(){if(!playing)return;playDeath();playing=false;let n=Math.floor(score);if(n>best){best=n;localStorage.setItem('vanyaHellBest',best);bestEl.textContent=best}document.getElementById('result').textContent='Ты поднялся на '+n+' метров. Рекорд: '+best;overLayer.classList.remove('hidden')}
 function jump(power=12,kind='normal'){player.vy=-power;if(kind==='spring')playSpring();else playJump()}
-function spawn(){while(spawnTop>camera-H*1.4){let x=rand(12,W-105),roll=Math.random(),type=roll<.12?'spring':roll<.28?'break':roll<.39?'lava':'normal';platforms.push(platform(spawnTop,x,type));if(Math.random()<.17)hazards.push({x:rand(30,W-30),y:spawnTop-rand(80,180),r:rand(10,15),vx:rand(1.1,2.1)*(Math.random()<.5?-1:1),type:'fire'});spawnTop-=rand(67,112)}}
+let lastPlatformX=W/2-55,lastPlatformType='normal';
+ function spawn(){while(spawnTop>camera-H*1.4){const x=Math.max(12,Math.min(W-105,lastPlatformX+rand(-105,105)));const roll=Math.random();let type=roll<.10?'spring':roll<.20?'break':roll<.28?'lava':'normal';if(lastPlatformType==='break'||lastPlatformType==='lava')type='normal';const a=platform(spawnTop,x,type);platforms.push(a);lastPlatformX=x;lastPlatformType=type;
+  const active=hazards.filter(h=>Math.abs(h.y-spawnTop)<330).length;if(active<2&&Math.random()<.075){const hy=spawnTop-rand(135,205);const tooClose=hazards.some(h=>Math.abs(h.y-hy)<260);if(!tooClose)hazards.push({x:rand(45,W-45),y:hy,r:rand(9,12),vx:rand(.65,1.15)*(Math.random()<.5?-1:1),type:'fire'})}
+  spawnTop-=rand(72,94)}}
 function loop(t){if(!playing)return;let dt=Math.min((t-last)/16.67,2);last=t;update(dt);draw();raf=requestAnimationFrame(loop)}
 function update(dt){
  const p=player;
@@ -131,7 +134,7 @@ function draw(){
  ctx.restore();
  drawDemon(player.x,player.y-camera);
  // lava at bottom
- ctx.fillStyle='#f04a0c';ctx.fillRect(0,H-8,W,8);ctx.fillStyle='#ffb12b';for(let i=0;i<W;i+=34){ctx.beginPath();ctx.arc(i+((performance.now()/30)%34),H-8,8,Math.PI,0);ctx.fill()}
+ const lavaT=performance.now()/1000;ctx.fillStyle='#9f1d08';ctx.fillRect(0,H-13,W,13);ctx.fillStyle='#f04a0c';ctx.beginPath();ctx.moveTo(0,H-9);for(let x=0;x<=W;x+=8){const wave=Math.sin(x*.035+lavaT*2.1)*2.5+Math.sin(x*.012-lavaT*1.4)*1.8;ctx.lineTo(x,H-9+wave)}ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();ctx.fillStyle='#ffb12b';ctx.shadowColor='#ff6a0a';ctx.shadowBlur=12;for(let i=0;i<8;i++){const bx=(i*67+Math.sin(lavaT*.7+i)*18+W)%W;const phase=(lavaT*.85+i*.73)%2.8;const rise=phase/2.8;const radius=2+Math.sin(rise*Math.PI)*7;const by=H-12-rise*30;if(phase>2.25){const pop=(phase-2.25)/.55;ctx.globalAlpha=Math.max(0,1-pop);ctx.beginPath();ctx.arc(bx,by,2+pop*10,0,Math.PI*2);ctx.strokeStyle='#ffd05a';ctx.lineWidth=2;ctx.stroke();for(let d=0;d<3;d++){ctx.beginPath();ctx.arc(bx+Math.sin(d*2.1+i)*pop*15,by-pop*(8+d*5),1.5,0,Math.PI*2);ctx.fill()}}else{ctx.globalAlpha=.55+rise*.4;ctx.beginPath();ctx.ellipse(bx,by,radius,radius*.72,0,0,Math.PI*2);ctx.fillStyle='#ffb12b';ctx.fill();ctx.beginPath();ctx.ellipse(bx-2,by-2,radius*.45,radius*.3,0,0,Math.PI*2);ctx.fillStyle='#fff078';ctx.fill()}}ctx.globalAlpha=1;ctx.shadowBlur=0;
 }
 function drawDemon(x,y){ctx.save();ctx.translate(x+16,y+20);ctx.scale(player.face,1);
  // tail
