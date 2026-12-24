@@ -80,7 +80,7 @@ function loop(t){if(!playing)return;let dt=Math.min((t-last)/16.67,2);last=t;upd
 function update(dt){
  const p=player;
  const keyboardSteer=(keys.right?1:0)-(keys.left?1:0);
- p.vx=Math.max(-6.5,Math.min(6.5,keyboardSteer*4.7+touchSteer*6.5));
+ p.vx=Math.max(-13,Math.min(13,keyboardSteer*4.7+touchSteer*13));
  p.x+=p.vx*dt;
  if(p.vx)p.face=Math.sign(p.vx);
  if(p.x>W)p.x=-p.w;
@@ -180,7 +180,7 @@ function drawDemon(x,y){ctx.save();ctx.translate(x+16,y+20);ctx.scale(player.fac
  ctx.restore()}
 function setKey(k,v){if(k==='ArrowLeft'||k==='a'||k==='A')keys.left=v;if(k==='ArrowRight'||k==='d'||k==='D')keys.right=v}
 addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();setKey(e.key,true)});addEventListener('keyup',e=>setKey(e.key,false));
-function updateTouchSteer(e){const r=shell.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W;touchSteer=Math.max(-1,Math.min(1,(x-(player.x+player.w/2))/Math.max(100,W*.42)));}
+function updateTouchSteer(e){const r=shell.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W;touchSteer=Math.max(-1,Math.min(1,(x-(player.x+player.w/2))/85));}
 shell.addEventListener('pointerdown',e=>{if(!playing||e.target.closest('button')||!startLayer.classList.contains('hidden')||!overLayer.classList.contains('hidden'))return;touchActive=true;updateTouchSteer(e);try{shell.setPointerCapture(e.pointerId)}catch(_){}});
 shell.addEventListener('pointermove',e=>{if(touchActive)updateTouchSteer(e)});
 function stopTouchSteer(){touchActive=false;touchSteer=0}
