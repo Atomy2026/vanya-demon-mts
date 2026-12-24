@@ -77,8 +77,8 @@ function draw(){
  for(const a of platforms){if(a.type==='break'&&a.used)continue;ctx.fillStyle=a.type==='lava'?'#ff3b0b':a.type==='spring'?'#ffc13b':a.type==='break'?'#a95b3a':'#5a1715';ctx.fillRect(a.x,a.y,a.w,a.h);ctx.fillStyle=a.type==='lava'?'#ffbd38':a.type==='spring'?'#fff08a':'#ff7950';ctx.fillRect(a.x,a.y,a.w,3);if(a.type==='spring'){ctx.strokeStyle='#fff0a0';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.x+a.w/2-7,a.y);ctx.lineTo(a.x+a.w/2-4,a.y-8);ctx.lineTo(a.x+a.w/2+3,a.y-8);ctx.lineTo(a.x+a.w/2+6,a.y);ctx.stroke()}if(a.type==='break'){ctx.strokeStyle='#35100c';ctx.beginPath();ctx.moveTo(a.x+a.w*.4,a.y);ctx.lineTo(a.x+a.w*.5,a.y+7);ctx.lineTo(a.x+a.w*.62,a.y+2);ctx.stroke()}if(a.type==='lava'){ctx.fillStyle='#ffed72';ctx.fillRect(a.x+5,a.y+4,a.w-10,3)}}
  for(const h of hazards){ctx.shadowColor='#ff3b08';ctx.shadowBlur=18;let gg=ctx.createRadialGradient(h.x,h.y,2,h.x,h.y,h.r*1.7);gg.addColorStop(0,'#fff5a2');gg.addColorStop(.35,'#ff9b22');gg.addColorStop(1,'#e21b08');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
  for(const q of particles){ctx.fillStyle=q.color;ctx.globalAlpha=Math.max(0,q.life/25);ctx.fillRect(q.x,q.y,4,4);ctx.globalAlpha=1}
- drawDemon(player.x,player.y);
  ctx.restore();
+ drawDemon(player.x,player.y);
  // lava at bottom
  ctx.fillStyle='#f04a0c';ctx.fillRect(0,H-8,W,8);ctx.fillStyle='#ffb12b';for(let i=0;i<W;i+=34){ctx.beginPath();ctx.arc(i+((performance.now()/30)%34),H-8,8,Math.PI,0);ctx.fill()}
 }
