@@ -40,7 +40,7 @@ button{border:0;border-radius:10px;padding:14px 22px;background:linear-gradient(
  <div class="panel"><h1>SKY<br><span>HELL</span></h1><p class="subtitle">Ваня снова в аду. Прыгай выше, обходи ловушки и не дай лаве добраться до тебя.</p><button id="startBtn">НАЧАТЬ ЗАБЕГ</button><div class="hint">← → или A / D — движение<br>На телефоне — кнопки по бокам экрана</div></div>
 </div>
 <div class="overlay hidden" id="over">
- <div class="panel"><img id="deathPhoto" src="death.jpg" alt="Фото после поражения"><h1>НУ ТЫ И ПОЛУПОКЕР!</h1><p class="subtitle" id="result">Высота: 0</p><button id="restartBtn">ЕЩЁ ОДИН ЗАБЕГ</button></div>
+ <div class="panel"><img id="deathPhoto" src="./death.jpg?v=3" alt="Фото после поражения" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/Atomy2026/vanya-demon-mts/main/death.jpg'"><h1>НУ ТЫ И ПОЛУПОКЕР!</h1><p class="subtitle" id="result">Высота: 0</p><button id="restartBtn">ЕЩЁ ОДИН ЗАБЕГ</button></div>
 </div>
 <div class="touch"><button id="left">◀</button><button id="right">▶</button></div>
 </div>
@@ -59,20 +59,21 @@ function tone(freq,type,start,duration,peak=0.12,endFreq=freq){if(!audioCtx||!so
 function noiseBurst(start,duration,peak,filterFreq){if(!audioCtx||!soundOn)return;const n=Math.floor(audioCtx.sampleRate*duration),buf=audioCtx.createBuffer(1,n,audioCtx.sampleRate),data=buf.getChannelData(0);for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*(1-i/n);const src=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),g=audioCtx.createGain();src.buffer=buf;filter.type='lowpass';filter.frequency.value=filterFreq;g.gain.setValueAtTime(peak,start);g.gain.exponentialRampToValueAtTime(.0001,start+duration);src.connect(filter);filter.connect(g);g.connect(audioCtx.destination);src.start(start);src.stop(start+duration)}
 function playJump(){if(!soundOn||!audioCtx)return;const t=audioCtx.currentTime;noiseBurst(t,.16,.22,650);tone(115,'sawtooth',t,.2,.16,62);tone(75,'sine',t+.035,.18,.12,48)}
 function playSpring(){if(!soundOn||!audioCtx)return;const t=audioCtx.currentTime;tone(240,'triangle',t,.34,.2,780);tone(115,'sine',t+.03,.28,.14,210);tone(520,'sine',t+.12,.2,.07,920)}
-function playDeath(){if(!soundOn||!audioCtx)return;const t=audioCtx.currentTime;const notes=[392,330,262,330,392,523,392,262,220,262,196];notes.forEach((n,i)=>{tone(n,'square',t+i*.19,.17,.055,n*.82);tone(n/2,'triangle',t+i*.19,.19,.035,n*.72)});noiseBurst(t,.35,.06,420)}
+function playBreak(){if(!soundOn||!audioCtx)return;const t=audioCtx.currentTime;noiseBurst(t,.13,.2,1100);tone(185,'triangle',t,.12,.09,75);tone(95,'square',t+.025,.09,.045,48)}
+ function playDeath(){if(!soundOn||!audioCtx)return;const t=audioCtx.currentTime;const notes=[392,330,262,330,392,523,392,262,220,262,196];notes.forEach((n,i)=>{tone(n,'square',t+i*.19,.17,.055,n*.82);tone(n/2,'triangle',t+i*.19,.19,.035,n*.72)});noiseBurst(t,.35,.06,420)}
 soundButton.addEventListener('click',()=>{soundOn=!soundOn;soundButton.textContent=soundOn?'🔊 ЗВУК':'🔇 БЕЗ ЗВУКА';soundButton.setAttribute('aria-label',soundOn?'Выключить звук':'Включить звук');if(soundOn)initAudio()});
 const rand=(a,b)=>a+Math.random()*(b-a);
 function resize(){const r=shell.getBoundingClientRect();W=480;H=820;scale=Math.min(r.width/W,r.height/H);canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
 addEventListener('resize',resize);resize();
-function platform(y,x=rand(18,W-105),type='normal'){return{x,y,w:rand(66,92),h:13,type,used:false}}
-function reset(){score=0;camera=0;platforms=[];hazards=[];particles=[];player={x:W/2-16,y:H-145,vx:0,vy:-2.2,w:32,h:42,face:1};let baseX=W/2-55;platforms.push({x:baseX,y:H-80,w:110,h:14,type:'normal'});let y=H-150,lastX=baseX,lastType='normal';while(y>-H*1.6){let x=Math.max(12,Math.min(W-105,lastX+rand(-105,105)));let a=platform(y,x,'normal');platforms.push(a);lastX=x;y-=rand(72,94)}spawnTop=y;lastPlatformX=lastX;lastPlatformType='normal';scoreEl.textContent='0'}
+function platform(y,x=rand(18,W-90),type='normal'){return{x,y,w:rand(58,78),h:13,type,used:false}}
+function reset(){score=0;camera=0;platforms=[];hazards=[];particles=[];player={x:W/2-16,y:H-145,vx:0,vy:-2.2,w:32,h:42,face:1};let baseX=W/2-55;platforms.push({x:baseX,y:H-80,w:110,h:14,type:'normal'});let y=H-150,lastX=baseX,lastType='normal';while(y>-H*1.6){let x=Math.max(12,Math.min(W-105,lastX+rand(-138,138)));let a=platform(y,x,'normal');platforms.push(a);lastX=x;y-=rand(72,94)}spawnTop=y;lastPlatformX=lastX;lastPlatformType='normal';scoreEl.textContent='0'}
 function start(){initAudio();cancelAnimationFrame(raf);reset();playing=true;startLayer.classList.add('hidden');overLayer.classList.add('hidden');last=performance.now();raf=requestAnimationFrame(loop)}
 function end(){if(!playing)return;playDeath();playing=false;let n=Math.floor(score);if(n>best){best=n;localStorage.setItem('vanyaHellBest',best);bestEl.textContent=best}document.getElementById('result').textContent='Ты поднялся на '+n+' метров. Рекорд: '+best;overLayer.classList.remove('hidden')}
 function jump(power=12,kind='normal'){player.vy=-power;if(kind==='spring')playSpring();else playJump()}
 let lastPlatformX=W/2-55,lastPlatformType='normal';
- function spawn(){while(spawnTop>camera-H*1.4){const x=Math.max(12,Math.min(W-105,lastPlatformX+rand(-105,105)));const roll=Math.random();let type=roll<.10?'spring':roll<.20?'break':roll<.28?'lava':'normal';if(lastPlatformType==='break'||lastPlatformType==='lava')type='normal';const a=platform(spawnTop,x,type);platforms.push(a);lastPlatformX=x;lastPlatformType=type;
-  const active=hazards.filter(h=>Math.abs(h.y-spawnTop)<330).length;if(active<2&&Math.random()<.075){const hy=spawnTop-rand(135,205);const tooClose=hazards.some(h=>Math.abs(h.y-hy)<260);if(!tooClose)hazards.push({x:rand(45,W-45),y:hy,r:rand(9,12),vx:rand(.65,1.15)*(Math.random()<.5?-1:1),type:'fire'})}
-  spawnTop-=rand(72,94)}}
+ function spawn(){while(spawnTop>camera-H*1.4){const x=Math.max(12,Math.min(W-105,lastPlatformX+rand(-105,105)));const roll=Math.random();let type=roll<.09?'spring':roll<.24?'break':roll<.32?'lava':'normal';if(lastPlatformType==='break'||lastPlatformType==='lava')type='normal';const a=platform(spawnTop,x,type);platforms.push(a);lastPlatformX=x;lastPlatformType=type;
+  const active=hazards.filter(h=>Math.abs(h.y-spawnTop)<330).length;if(active<3&&Math.random()<.13){const hy=spawnTop-rand(110,185);const tooClose=hazards.some(h=>Math.abs(h.y-hy)<205);if(!tooClose)hazards.push({x:rand(45,W-45),y:hy,r:rand(10,14),vx:rand(1.0,1.65)*(Math.random()<.5?-1:1),type:'fire'})}
+  spawnTop-=rand(84,108)}}
 function loop(t){if(!playing)return;let dt=Math.min((t-last)/16.67,2);last=t;update(dt);draw();raf=requestAnimationFrame(loop)}
 function update(dt){
  const p=player;
@@ -93,7 +94,7 @@ function update(dt){
      if(a.used&&a.type==='break')continue;
      if(p.x+p.w>a.x&&p.x<a.x+a.w&&p.y+p.h>=a.y&&previousBottom<=a.y+5){
        if(a.type==='lava'){end();return}
-       if(a.type==='break'){a.used=true;burst(a.x+a.w/2,a.y,'#ffb04a')}
+       if(a.type==='break'){a.used=true;playBreak();burst(a.x+a.w/2,a.y,'#ffb04a')}
        else if(a.type==='spring')jump(17,'spring');else jump(11.5);
        break;
      }
