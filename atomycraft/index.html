@@ -46,7 +46,8 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x101722);scene.f
 const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,180);camera.rotation.order='YXZ';
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;$('game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0x8293b0,0x211c1c,1.25));const moon=new THREE.DirectionalLight(0xb7c9e8,1.35);moon.position.set(-35,55,-20);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);moon.shadow.camera.left=-115;moon.shadow.camera.right=115;moon.shadow.camera.top=115;moon.shadow.camera.bottom=-115;moon.shadow.bias=-.00015;scene.add(moon);
-const mat={grass:new THREE.MeshStandardMaterial({color:0x465b42,roughness:1}),dirt:new THREE.MeshStandardMaterial({color:0x554338,roughness:1}),stone:new THREE.MeshStandardMaterial({color:0x62656a,roughness:1}),wood:new THREE.MeshStandardMaterial({color:0x493026,roughness:1}),leaves:new THREE.MeshStandardMaterial({color:0x253d35,roughness:1}),sand:new THREE.MeshStandardMaterial({color:0x88765a,roughness:1}),ore:new THREE.MeshStandardMaterial({color:0x58a5a0,emissive:0x164c52,emissiveIntensity:.75}),glow:new THREE.MeshStandardMaterial({color:0xb45d91,emissive:0x702c70,emissiveIntensity:1.5}),bedrock:new THREE.MeshStandardMaterial({color:0x252831})};
+function makeTex(base,seed){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,128,128);let n=seed;for(let i=0;i<2600;i++){n=(n*1664525+1013904223)>>>0;const v=n%70-35;x.fillStyle='rgba('+((v>0)?255:0)+','+((v>0)?255:0)+','+((v>0)?255:0)+','+(Math.abs(v)/420)+')';x.fillRect((n>>>8)%128,(n>>>16)%128,1+(n%5),1+(n%4))}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;return new THREE.MeshStandardMaterial({map:t,roughness:.92})}
+const mat={grass:makeTex('#536b45',17),dirt:makeTex('#594638',29),stone:makeTex('#66696d',41),wood:makeTex('#513526',53),leaves:makeTex('#294638',67),sand:makeTex('#9b8865',79),ore:new THREE.MeshStandardMaterial({color:0x58a5a0,emissive:0x164c52,emissiveIntensity:.75,roughness:.35,metalness:.25}),glow:new THREE.MeshStandardMaterial({color:0xb45d91,emissive:0x702c70,emissiveIntensity:1.5}),bedrock:makeTex('#252831',91),water:new THREE.MeshStandardMaterial({color:0x315e70,transparent:true,opacity:.78,roughness:.18,metalness:.15})};
 const cube=new THREE.BoxGeometry(1,1,1),blocks=new Map(),meshes=[],instanceMaps=new Map();let worldReady=false;
 const key=(x,y,z)=>x+','+y+','+z;const hash=(x,z)=>{let n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)};
 function heightAt(x,z){return Math.floor(5+Math.sin(x*.17)*1.8+Math.cos(z*.13)*1.7+Math.sin((x+z)*.09)*1.2+Math.cos((x-z)*.21)*.7)}
@@ -57,7 +58,7 @@ function generate(){
   const h=heightAt(x,z);for(let y=0;y<=h;y++){let t=y===h?'grass':y>=h-3?'dirt':'stone';if(y===0)t='bedrock';put(x-off,y,z-off,t)}
   if(h<4){for(let y=h+1;y<=4;y++)put(x-off,y,z-off,'water');}
   const r=hash(x,z);
-  if(r>.982&&h>4&&x>3&&z>3&&x<N-4&&z<N-4){
+  if(r>.976&&h>4&&x>3&&z>3&&x<N-4&&z<N-4){
    const th=4+Math.floor(hash(z,x)*3);for(let y=1;y<=th;y++)put(x-off,h+y,z-off,'wood');
    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=th-1;dy<=th+2;dy++){if(Math.abs(dx)+Math.abs(dz)+(dy===th+2?1:0)<5&&!blocks.has(key(x-off+dx,h+dy,z-off+dz)))put(x-off+dx,h+dy,z-off+dz,'leaves')}
   }
@@ -75,6 +76,24 @@ function rebuild(){
  }
 }
 generate();
+const critters=[];
+function animal(kind,x,z){
+ const fur=kind==='pig'?0xb87979:kind==='cow'?0xe0ded2:0x278fc2;
+ const g=new THREE.Group(),bodyMat=new THREE.MeshStandardMaterial({color:fur,roughness:.86});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(kind==='stitch'?1:.95,.65,.48),bodyMat);body.position.y=.75;body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(kind==='stitch'?.58:.52,.52,.5),bodyMat);head.position.set(0,1.05,.42);head.castShadow=true;g.add(head);
+ const eyeMat=new THREE.MeshStandardMaterial({color:0x080c12,roughness:.12});
+ for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),eyeMat);eye.position.set(side*.14,1.13,.68);g.add(eye)}
+ if(kind==='cow'){const hornMat=new THREE.MeshStandardMaterial({color:0xd9cda9});for(const side of [-1,1]){const h=new THREE.Mesh(new THREE.ConeGeometry(.075,.28,6),hornMat);h.position.set(side*.2,1.4,.4);h.rotation.z=side*.35;g.add(h)}const patch=new THREE.Mesh(new THREE.BoxGeometry(.3,.25,.49),new THREE.MeshStandardMaterial({color:0x343238}));patch.position.set(.2,.82,-.05);g.add(patch)}
+ if(kind==='pig'){const snout=new THREE.Mesh(new THREE.BoxGeometry(.3,.2,.12),new THREE.MeshStandardMaterial({color:0xd58d8d}));snout.position.set(0,1,.72);g.add(snout)}
+ if(kind==='stitch'){const earMat=new THREE.MeshStandardMaterial({color:0x17618f});for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.BoxGeometry(.22,.85,.18),earMat);ear.position.set(side*.42,1.28,.25);ear.rotation.z=side*-.38;g.add(ear);const inner=new THREE.Mesh(new THREE.BoxGeometry(.11,.55,.04),new THREE.MeshStandardMaterial({color:0xc46b83}));inner.position.set(side*.43,1.28,.35);inner.rotation.z=side*-.38;g.add(inner)}const belly=new THREE.Mesh(new THREE.BoxGeometry(.52,.38,.04),new THREE.MeshStandardMaterial({color:0x8bc4ce}));belly.position.set(0,.72,.26);g.add(belly)}
+ const legMat=new THREE.MeshStandardMaterial({color:kind==='stitch'?0x17618f:fur}),legs=[];
+ for(const sx of [-1,1])for(const sz of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.17,.48,.17),legMat);leg.position.set(sx*.27,.27,sz*.14);leg.castShadow=true;g.add(leg);legs.push(leg)}
+ g.position.set(x,groundAt(x,z)+.52,z);g.userData={kind,phase:Math.random()*6.28,originX:x,originZ:z,legs};scene.add(g);critters.push(g)
+}
+for(let i=0;i<24;i++){let x=(Math.random()-.5)*165,z=(Math.random()-.5)*165;if(Math.hypot(x,z)<13)x+=20;animal(i%2?'cow':'pig',x,z)}
+animal('stitch',5,4);
+
 const fireflies=new THREE.Group();for(let i=0;i<95;i++){const o=new THREE.Mesh(new THREE.SphereGeometry(.045,6,6),new THREE.MeshBasicMaterial({color:i%3?0xb7d98a:0xc58ad2}));o.position.set((Math.random()-.5)*178,2+Math.random()*12,(Math.random()-.5)*178);o.userData.phase=Math.random()*6.28;fireflies.add(o)}scene.add(fireflies);
 const stars=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xa9b8cf,size:.13,transparent:true,opacity:.8}));const starPos=[];for(let i=0;i<900;i++)starPos.push((Math.random()-.5)*260,18+Math.random()*75,(Math.random()-.5)*260);stars.geometry.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));scene.add(stars);
 const inv={grass:0,dirt:0,stone:0,wood:0,ore:0};const labels={grass:'Дёрн',dirt:'Земля',stone:'Камень',wood:'Дерево',ore:'Светоруда'};const icons={grass:'🟩',dirt:'🟫',stone:'⬜',wood:'🪵',ore:'💠'};let selected='dirt',hp=100,food=100,playing=false,inventoryOpen=false,velY=0,onGround=false,yaw=0,pitch=0,day=0;
@@ -102,7 +121,12 @@ function action(place){aim();if(!target)return;const b=target.mesh.userData.bloc
 addEventListener('mousedown',e=>{if(document.pointerLockElement!==renderer.domElement||inventoryOpen)return;if(e.button===0)action(false);if(e.button===2)action(true)});
 addEventListener('contextmenu',e=>e.preventDefault());
 function groundBlockAt(x,z){const ix=Math.round(x),iz=Math.round(z);for(let y=32;y>=0;y--){const b=blocks.get(key(ix,y,iz));if(b&&b.type!=='leaves'&&b.type!=='water')return b}return null}function groundAt(x,z){const b=groundBlockAt(x,z);return b?b.y+.5:1}
-let last=performance.now(),walkClock=0,lastFoot=0,gameMinutes=360;function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;
+let last=performance.now(),walkClock=0,lastFoot=0,gameMinutes=360;let audioCtx=null;
+function audio(){if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx}
+function tone(freq,duration,wave='sine',volume=.035,slide=0){const a=audio(),o=a.createOscillator(),g=a.createGain();o.type=wave;o.frequency.setValueAtTime(freq,a.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),a.currentTime+duration);g.gain.setValueAtTime(.0001,a.currentTime);g.gain.exponentialRampToValueAtTime(volume,a.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+duration);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration+.02)}
+function noise(duration,volume,filter=500){const a=audio(),n=Math.floor(a.sampleRate*duration),buf=a.createBuffer(1,n,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=buf;f.type='lowpass';f.frequency.value=filter;g.gain.value=volume;src.connect(f);f.connect(g);g.connect(a.destination);src.start()}
+function playSound(type,material='grass'){try{audio();if(type==='jump'){tone(145,.18,'triangle',.045,210);noise(.12,.018,850)}else if(type==='break'){const f=material==='stone'?180:material==='wood'?110:material==='leaves'?700:240;noise(.16,.075,material==='stone'?900:1500);tone(f,.11,'square',.025,-65)}else if(type==='step'){const cfg={grass:[125,.035,550],dirt:[95,.045,300],stone:[220,.04,1100],wood:[155,.045,700],sand:[75,.025,240],leaves:[320,.025,1800]};const c=cfg[material]||cfg.grass;noise(.085,c[1],c[2]);tone(c[0],.07,'triangle',.012,-25)}}catch(e){}}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;
  if(playing&&!inventoryOpen&&document.pointerLockElement===renderer.domElement){
   const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0);const len=Math.hypot(forward,side)||1;const f=forward/len,s=side/len;
   player.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*player.speed*dt;player.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*player.speed*dt;
@@ -112,7 +136,7 @@ let last=performance.now(),walkClock=0,lastFoot=0,gameMinutes=360;function anima
   if(Math.random()<dt*.025)food=Math.max(0,food-.2);if(food<=0&&Math.random()<dt*.5)hp=Math.max(0,hp-.3);
   $('hp').style.width=hp+'%';$('food').style.width=food+'%';aim();
  }
- day+=dt;gameMinutes=(gameMinutes+dt)%1440;const hour=Math.floor(gameMinutes/60),minute=Math.floor(gameMinutes%60);$('clock').innerHTML=(hour>=6&&hour<18?'☀ ':'☾ ')+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+'<small>ДЕНЬ '+(1+Math.floor(day/1440))+' · '+(hour>=6&&hour<18?'ДЕНЬ':'НОЧЬ')+'</small>';const sunFactor=Math.max(0,Math.sin((gameMinutes/1440)*Math.PI*2-Math.PI/2));moon.intensity=.22+sunFactor*1.55;scene.background.setHSL(.60,.28,.035+sunFactor*.055);scene.fog.color.copy(scene.background);scene.fog.density=.010+(.010*(1-sunFactor));renderer.toneMappingExposure=1.05+sunFactor*.28;fireflies.visible=hour<6||hour>=18;fireflies.children.forEach(o=>{o.position.y+=Math.sin(day*1.6+o.userData.phase)*.0015;o.material.opacity=.55+Math.sin(day*2+o.userData.phase)*.35});
+ day+=dt;critters.forEach(c=>{const u=c.userData;u.phase+=dt*(u.kind==='stitch'?2.8:1.4);if(Math.sin(u.phase*.22)>.995){u.originX+=(Math.random()-.5)*3;u.originZ+=(Math.random()-.5)*3}const tx=u.originX+Math.sin(u.phase*.23)*1.8,tz=u.originZ+Math.cos(u.phase*.19)*1.8;c.position.x+=(tx-c.position.x)*dt*.6;c.position.z+=(tz-c.position.z)*dt*.6;c.position.y=groundAt(c.position.x,c.position.z)+.52;c.rotation.y=Math.atan2(tx-c.position.x,tz-c.position.z);u.legs.forEach((l,i)=>{l.rotation.x=Math.sin(u.phase*4+i*Math.PI)*.22})});gameMinutes=(gameMinutes+dt)%1440;const hour=Math.floor(gameMinutes/60),minute=Math.floor(gameMinutes%60);$('clock').innerHTML=(hour>=6&&hour<18?'☀ ':'☾ ')+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+'<small>ДЕНЬ '+(1+Math.floor(day/1440))+' · '+(hour>=6&&hour<18?'ДЕНЬ':'НОЧЬ')+'</small>';const sunFactor=Math.max(0,Math.sin((gameMinutes/1440)*Math.PI*2-Math.PI/2));moon.intensity=.22+sunFactor*1.55;scene.background.setHSL(.60,.28,.035+sunFactor*.055);scene.fog.color.copy(scene.background);scene.fog.density=.010+(.010*(1-sunFactor));renderer.toneMappingExposure=1.05+sunFactor*.28;fireflies.visible=hour<6||hour>=18;fireflies.children.forEach(o=>{o.position.y+=Math.sin(day*1.6+o.userData.phase)*.0015;o.material.opacity=.55+Math.sin(day*2+o.userData.phase)*.35});
  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
