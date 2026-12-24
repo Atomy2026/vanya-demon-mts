@@ -61,11 +61,11 @@ function loop(t){if(!playing)return;let dt=Math.min((t-last)/16.67,2);last=t;upd
 function update(dt){
  const p=player;p.vx=(keys.right?4.7:0)-(keys.left?4.7:0);p.x+=p.vx*dt;if(p.vx)p.face=Math.sign(p.vx);if(p.x>W)p.x=-p.w;if(p.x+p.w<0)p.x=W;
  p.vy+=.34*dt;p.y+=p.vy*dt;
- if(p.vy>0){for(const a of platforms){if(a.used&&a.type==='break')continue;if(p.x+p.w>a.x&&p.x<a.x+a.w&&p.y+p.h>=a.y&&p.y+p.h-p.vy*dt<=a.y+5){if(a.type==='lava'){end();return}if(a.type==='break'){a.used=true;burst(a.x+a.w/2,a.y,'#ffb04a')}else jump(a.type==='spring'?17:11.5);break}}}
+ if(p.vy>0){for(const a of platforms){if(a.used&&a.type==='break')continue;if(p.x+p.w>a.x&&p.x<a.x+a.w&&p.y+p.h>=a.y-camera&&p.y+p.h-p.vy*dt<=a.y-camera+5){if(a.type==='lava'){end();return}if(a.type==='break'){a.used=true;burst(a.x+a.w/2,a.y,'#ffb04a')}else jump(a.type==='spring'?17:11.5);break}}}
  let target=H*.37;if(p.y<target){let d=target-p.y;p.y=target;camera+=d;score=Math.max(score,Math.floor(camera/10));scoreEl.textContent=score}
- for(const h of hazards){h.x+=h.vx*dt;if(h.x<h.r||h.x>W-h.r)h.vx*=-1;let dx=p.x+p.w/2-h.x,dy=p.y+p.h/2-h.y;if(dx*dx+dy*dy<(h.r+13)**2){end();return}}
+ for(const h of hazards){h.x+=h.vx*dt;if(h.x<h.r||h.x>W-h.r)h.vx*=-1;let dx=p.x+p.w/2-h.x,dy=p.y+p.h/2-(h.y-camera);if(dx*dx+dy*dy<(h.r+13)**2){end();return}}
  platforms=platforms.filter(a=>a.y-camera<H+60);hazards=hazards.filter(h=>h.y-camera<H+80);spawn();
- if(p.y-camera>H+55){end();return}
+ if(p.y>H+55){end();return}
  particles=particles.filter(q=>q.life-->0);for(const q of particles){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=.12*dt}
 }
 function burst(x,y,color){for(let i=0;i<9;i++)particles.push({x,y,vx:rand(-2,2),vy:rand(-3,1),life:25,color})}
