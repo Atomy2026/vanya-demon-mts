@@ -63,7 +63,7 @@ function playBreak(){if(!soundOn||!audioCtx)return;const t=audioCtx.currentTime;
  function playDeath(){if(!soundOn||!audioCtx)return;const t=audioCtx.currentTime;const notes=[392,330,262,330,392,523,392,262,220,262,196];notes.forEach((n,i)=>{tone(n,'square',t+i*.19,.17,.055,n*.82);tone(n/2,'triangle',t+i*.19,.19,.035,n*.72)});noiseBurst(t,.35,.06,420)}
 soundButton.addEventListener('click',()=>{soundOn=!soundOn;soundButton.textContent=soundOn?'🔊 ЗВУК':'🔇 БЕЗ ЗВУКА';soundButton.setAttribute('aria-label',soundOn?'Выключить звук':'Включить звук');if(soundOn)initAudio()});
 const rand=(a,b)=>a+Math.random()*(b-a);
-function resize(){const r=shell.getBoundingClientRect();W=480;H=820;scale=Math.min(r.width/W,r.height/H);canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function resize(){const r=shell.getBoundingClientRect();W=480;H=820;scale=Math.min(r.width/W,r.height/H);const renderScale=Math.min(Math.max(window.devicePixelRatio||1,2),4);canvas.width=Math.round(W*renderScale);canvas.height=Math.round(H*renderScale);ctx.setTransform(renderScale,0,0,renderScale,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'}
 addEventListener('resize',resize);resize();
 function platform(y,x=rand(18,W-90),type='normal'){return{x,y,w:rand(54,70),h:13,type,used:false}}
  function zigzagX(lastX){return lastX<W/2?rand(W*.62,W-78):rand(18,W*.38-48)}
