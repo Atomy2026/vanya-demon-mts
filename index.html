@@ -32,12 +32,12 @@ button{border:0;border-radius:10px;padding:14px 22px;background:linear-gradient(
 </head>
 <body>
 <div id="shell">
-<canvas id="game" aria-label="Игра Ваня Демон"></canvas>
+<canvas id="game" aria-label="Игра ПРОДАВЩИЦА АКН"></canvas>
 <div class="hud"><div class="brand">ВАНЯ ДЕМОН<small>HELL JUMP EDITION</small></div><div class="score">ВЫСОТА<b id="score">0</b><span>РЕКОРД: <span id="best">0</span></span></div></div>
 <button id="soundToggle" type="button" aria-label="Выключить звук">🔊 ЗВУК</button>
 <div class="mts">МТС</div>
 <div class="overlay" id="start">
- <div class="panel"><h1>SKY<br><span>HELL</span></h1><p class="subtitle">Ваня снова в аду. Прыгай выше, обходи ловушки и не дай лаве добраться до тебя.</p><button id="startBtn">НАЧАТЬ ЗАБЕГ</button><div class="hint">← → или A / D — движение<br>На телефоне — веди пальцем влево/вправо по игровому полю или нажимай кнопки</div></div>
+ <div class="panel"><h1>ПРОДАВЩИЦА<br><span>АКН</span></h1><p class="subtitle">Прыгай выше, обходи ловушки и не дай лаве добраться до тебя.</p><button id="startBtn">НАЧАТЬ ЗАБЕГ</button><div class="hint">← → или A / D — движение<br>На телефоне — веди пальцем влево/вправо по игровому полю или нажимай кнопки</div></div>
 </div>
 <div class="overlay hidden" id="over">
  <div class="panel"><img id="deathPhoto" src="./death.jpg?v=3" alt="Фото после поражения" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/Atomy2026/vanya-demon-mts/main/death.jpg'"><h1>НУ ТЫ И ПОЛУПОКЕР!</h1><p class="subtitle" id="result">Высота: 0</p><button id="restartBtn">ЕЩЁ ОДИН ЗАБЕГ</button></div>
@@ -89,7 +89,7 @@ function scheduleMusic(){
   const note=sax[i];if(note)musicInstrument(note,t,.31,.033,'sax');
   if(pos===6||pos===14)musicInstrument(chords[bar][2]*2,t,.28,.028,'trumpet');
   if(pos===4||pos===12)musicInstrument(chords[bar][1]*2,t,.22,.022,'trumpet');
-  if(pos===0||pos===8){musicNoise(t,.12,.018,'lowpass',220);musicNote(48,t,.18,.025,'sine')}
+  if(pos===0||pos===8){musicNoise(t,.12,.018,'lowpass',220);musicNote(48,t,.18,.025,'sine')}\n  if(pos===0||pos===4||pos===8||pos===12){musicNote(43,t,.32,.115,'sine');musicNote(86,t,.075,.035,'triangle')}\n  if(pos===4||pos===12){musicNoise(t,.105,.045,'bandpass',1150)}
   if(pos===4||pos===12){musicNoise(t,.16,.022,'bandpass',1700);musicNoise(t+.015,.10,.012,'highpass',7200)}
   if(pos===2||pos===6||pos===10||pos===14)musicNoise(t,.035,.008,'highpass',9000);
   nextMusicTime+=step;musicStep++;
@@ -198,9 +198,9 @@ function draw(){
  for(const h of hazards){ctx.shadowColor='#ff3b08';ctx.shadowBlur=18;let gg=ctx.createRadialGradient(h.x,h.y,2,h.x,h.y,h.r*1.7);gg.addColorStop(0,'#fff5a2');gg.addColorStop(.35,'#ff9b22');gg.addColorStop(1,'#e21b08');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
  for(const q of particles){ctx.fillStyle=q.color;ctx.globalAlpha=Math.max(0,q.life/25);ctx.fillRect(q.x,q.y,4,4);ctx.globalAlpha=1}
  ctx.restore();
- if(wingTimer>0){ctx.save();ctx.translate(player.x+player.w/2,player.y-camera+player.h/2);const flap=Math.sin(performance.now()/55)*5;ctx.fillStyle='#f7b7ff';ctx.strokeStyle='#fff0ff';ctx.lineWidth=2;for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(side*4,0);ctx.quadraticCurveTo(side*27,-23+flap,side*31,-5);ctx.quadraticCurveTo(side*18,5,side*4,5);ctx.fill();ctx.stroke()}ctx.restore()}
+ if(wingTimer>0){ctx.save();const cx=player.x+player.w/2,cy=player.y-camera+player.h/2,now=performance.now();ctx.translate(cx,cy);const flicker=Math.sin(now/38);for(const side of [-1,1]){const jet=ctx.createLinearGradient(0,8,0,66);jet.addColorStop(0,'#fff8ff');jet.addColorStop(.28,'#ffb8ff');jet.addColorStop(.62,'#ff6a35');jet.addColorStop(1,'rgba(255,80,20,0)');ctx.fillStyle=jet;ctx.beginPath();ctx.moveTo(side*7,8);ctx.quadraticCurveTo(side*(12+flicker*3),31,side*(7+flicker*5),67+Math.sin(now/27)*9);ctx.quadraticCurveTo(side*2,43,side*3,8);ctx.fill();ctx.fillStyle='#fff4c2';ctx.beginPath();ctx.ellipse(side*6,28,2.4,17+Math.sin(now/30)*4,0,0,Math.PI*2);ctx.fill()}const flap=Math.sin(now/55)*5;ctx.fillStyle='#f7b7ff';ctx.strokeStyle='#fff0ff';ctx.lineWidth=2;for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(side*4,0);ctx.quadraticCurveTo(side*27,-23+flap,side*31,-5);ctx.quadraticCurveTo(side*18,5,side*4,5);ctx.fill();ctx.stroke()}ctx.restore()}
  drawDemon(player.x,player.y-camera);
- if(wingTimer>0){ctx.fillStyle='#ffb8f5';ctx.font='bold 16px Arial';ctx.textAlign='center';ctx.fillText('КРЫЛЬЯ ДЕМОНА  '+wingTimer.toFixed(1)+'с',W/2,52)}
+ if(wingTimer>0){ctx.fillStyle='#ffb8f5';ctx.font='bold 16px Arial';ctx.textAlign='center';ctx.fillText('РЕАКТИВНЫЕ КРЫЛЬЯ  '+wingTimer.toFixed(1)+'с',W/2,52)}
  if(bootTimer>0){ctx.fillStyle='#ffe66d';ctx.font='bold 16px Arial';ctx.textAlign='center';ctx.fillText('ПРУЖИННЫЕ БОТИНКИ  '+bootTimer.toFixed(1)+'с',W/2,74)}
  // lava at bottom
  const lavaT=performance.now()/1000;ctx.fillStyle='#9f1d08';ctx.fillRect(0,H-13,W,13);ctx.fillStyle='#f04a0c';ctx.beginPath();ctx.moveTo(0,H-9);for(let x=0;x<=W;x+=8){const wave=Math.sin(x*.035+lavaT*2.1)*2.5+Math.sin(x*.012-lavaT*1.4)*1.8;ctx.lineTo(x,H-9+wave)}ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();ctx.fillStyle='#ffb12b';ctx.shadowColor='#ff6a0a';ctx.shadowBlur=12;for(let i=0;i<8;i++){const bx=(i*67+Math.sin(lavaT*.7+i)*18+W)%W;const phase=(lavaT*.85+i*.73)%2.8;const rise=phase/2.8;const radius=2+Math.sin(rise*Math.PI)*7;const by=H-12-rise*30;if(phase>2.25){const pop=(phase-2.25)/.55;ctx.globalAlpha=Math.max(0,1-pop);ctx.beginPath();ctx.arc(bx,by,2+pop*10,0,Math.PI*2);ctx.strokeStyle='#ffd05a';ctx.lineWidth=2;ctx.stroke();for(let d=0;d<3;d++){ctx.beginPath();ctx.arc(bx+Math.sin(d*2.1+i)*pop*15,by-pop*(8+d*5),1.5,0,Math.PI*2);ctx.fill()}}else{ctx.globalAlpha=.55+rise*.4;ctx.beginPath();ctx.ellipse(bx,by,radius,radius*.72,0,0,Math.PI*2);ctx.fillStyle='#ffb12b';ctx.fill();ctx.beginPath();ctx.ellipse(bx-2,by-2,radius*.45,radius*.3,0,0,Math.PI*2);ctx.fillStyle='#fff078';ctx.fill()}}ctx.globalAlpha=1;ctx.shadowBlur=0;
@@ -218,7 +218,7 @@ function drawDemon(x,y){ctx.save();ctx.translate(x+16,y+20);ctx.scale(player.fac
  ctx.fillStyle='#24100d';ctx.beginPath();ctx.arc(0,-24,13,Math.PI,Math.PI*2);ctx.fill();
  ctx.fillStyle='#240606';ctx.fillRect(-6,-22,3,3);ctx.fillRect(4,-22,3,3);
  ctx.strokeStyle='#6b0808';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-4,-15);ctx.lineTo(4,-15);ctx.stroke();
- ctx.fillStyle='#fff';ctx.fillRect(-9,2,18,4);ctx.fillStyle='#ffcfbd';ctx.font='bold 6px Arial';ctx.textAlign='center';ctx.fillText('ВАНЯ',0,5);
+ ctx.fillStyle='#fff';ctx.fillRect(-9,2,18,4);ctx.fillStyle='#ffcfbd';ctx.font='bold 6px Arial';ctx.textAlign='center';ctx.fillText('АКН',0,5);
  ctx.restore()}
 function setKey(k,v){if(k==='ArrowLeft'||k==='a'||k==='A')keys.left=v;if(k==='ArrowRight'||k==='d'||k==='D')keys.right=v}
 addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();setKey(e.key,true)});addEventListener('keyup',e=>setKey(e.key,false));
