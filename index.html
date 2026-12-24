@@ -80,7 +80,7 @@ function loop(t){if(!playing)return;let dt=Math.min((t-last)/16.67,2);last=t;upd
 function update(dt){
  const p=player;
  const keyboardSteer=(keys.right?1:0)-(keys.left?1:0);
- p.vx=Math.max(-5.4,Math.min(5.4,keyboardSteer*4.7+touchSteer*5.4));
+ p.vx=Math.max(-6.5,Math.min(6.5,keyboardSteer*4.7+touchSteer*6.5));
  p.x+=p.vx*dt;
  if(p.vx)p.face=Math.sign(p.vx);
  if(p.x>W)p.x=-p.w;
