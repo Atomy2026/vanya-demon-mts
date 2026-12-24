@@ -37,7 +37,7 @@ button{border:0;border-radius:10px;padding:14px 22px;background:linear-gradient(
 <button id="soundToggle" type="button" aria-label="Выключить звук">🔊 ЗВУК</button>
 <div class="mts">МТС</div>
 <div class="overlay" id="start">
- <div class="panel"><h1>SKY<br><span>HELL</span></h1><p class="subtitle">Ваня снова в аду. Прыгай выше, обходи ловушки и не дай лаве добраться до тебя.</p><button id="startBtn">НАЧАТЬ ЗАБЕГ</button><div class="hint">← → или A / D — движение<br>На телефоне — кнопки по бокам экрана</div></div>
+ <div class="panel"><h1>SKY<br><span>HELL</span></h1><p class="subtitle">Ваня снова в аду. Прыгай выше, обходи ловушки и не дай лаве добраться до тебя.</p><button id="startBtn">НАЧАТЬ ЗАБЕГ</button><div class="hint">← → или A / D — движение<br>На телефоне — веди пальцем влево/вправо по игровому полю или нажимай кнопки</div></div>
 </div>
 <div class="overlay hidden" id="over">
  <div class="panel"><img id="deathPhoto" src="./death.jpg?v=3" alt="Фото после поражения" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/Atomy2026/vanya-demon-mts/main/death.jpg'"><h1>НУ ТЫ И ПОЛУПОКЕР!</h1><p class="subtitle" id="result">Высота: 0</p><button id="restartBtn">ЕЩЁ ОДИН ЗАБЕГ</button></div>
@@ -51,7 +51,7 @@ const scoreEl=document.getElementById('score'),bestEl=document.getElementById('b
 const startLayer=document.getElementById('start'),overLayer=document.getElementById('over');
 let W=480,H=820,scale=1,raf=0,playing=false,score=0,best=Number(localStorage.getItem('vanyaHellBest')||0);
 bestEl.textContent=best;
-let player,platforms,hazards,particles,pickups,bootTimer=0,wingTimer=0,camera=0,keys={left:false,right:false},last=0,spawnTop=0;
+let player,platforms,hazards,particles,pickups,bootTimer=0,wingTimer=0,camera=0,keys={left:false,right:false},touchActive=false,touchSteer=0,last=0,spawnTop=0;
 let audioCtx=null,soundOn=true;
 const soundButton=document.getElementById('soundToggle');
 function initAudio(){if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC()}if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}
@@ -79,7 +79,7 @@ let lastPlatformX=W/2-55,lastPlatformType='normal';
 function loop(t){if(!playing)return;let dt=Math.min((t-last)/16.67,2);last=t;update(dt);draw();raf=requestAnimationFrame(loop)}
 function update(dt){
  const p=player;
- p.vx=(keys.right?4.7:0)-(keys.left?4.7:0);
+ const keyboardSteer=(keys.right?1:0)-(keys.left?1:0);\n p.vx=Math.max(-5.4,Math.min(5.4,keyboardSteer*4.7+touchSteer*5.4));
  p.x+=p.vx*dt;
  if(p.vx)p.face=Math.sign(p.vx);
  if(p.x>W)p.x=-p.w;
@@ -179,7 +179,7 @@ function drawDemon(x,y){ctx.save();ctx.translate(x+16,y+20);ctx.scale(player.fac
  ctx.restore()}
 function setKey(k,v){if(k==='ArrowLeft'||k==='a'||k==='A')keys.left=v;if(k==='ArrowRight'||k==='d'||k==='D')keys.right=v}
 addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();setKey(e.key,true)});addEventListener('keyup',e=>setKey(e.key,false));
-function bind(id,k){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[k]=false))}
+function updateTouchSteer(e){const r=shell.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W;touchSteer=Math.max(-1,Math.min(1,(x-(player.x+player.w/2))/Math.max(100,W*.42)));}\nshell.addEventListener('pointerdown',e=>{if(!playing||e.target.closest('button')||!startLayer.classList.contains('hidden')||!overLayer.classList.contains('hidden'))return;touchActive=true;updateTouchSteer(e);try{shell.setPointerCapture(e.pointerId)}catch(_){}});\nshell.addEventListener('pointermove',e=>{if(touchActive)updateTouchSteer(e)});\nfunction stopTouchSteer(){touchActive=false;touchSteer=0}\nshell.addEventListener('pointerup',stopTouchSteer);shell.addEventListener('pointercancel',stopTouchSteer);shell.addEventListener('lostpointercapture',stopTouchSteer);\nfunction bind(id,k){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[k]=false))}
 bind('left','left');bind('right','right');
 document.getElementById('startBtn').onclick=start;document.getElementById('restartBtn').onclick=start;
 reset();draw();
